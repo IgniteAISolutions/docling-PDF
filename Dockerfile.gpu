@@ -1,0 +1,43 @@
+FROM nvidia/cuda:12.1.0-runtime-ubuntu22.04
+
+ENV GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no"
+
+# Install Python 3.11
+RUN apt-get update \
+    && apt-get install -y software-properties-common \
+    && add-apt-repository -y ppa:deadsnakes/ppa \
+    && apt-get update \
+    && apt-get install -y python3.11 python3.11-dev python3.11-distutils python3-pip \
+    && apt-get install -y libgl1 libglib2.0-0 curl wget git procps \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set Python 3.11 as default
+RUN update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1 \
+    && update-alternatives --set python3 /usr/bin/python3.11
+
+# Install pip for Python 3.11
+RUN curl -sS https://bootstrap.pypa.io/get-pip.py | python3.11
+
+# Install docling with GPU support (PyTorch with CUDA)
+# This will install torch with CUDA 12.1 support
+RUN pip install --no-cache-dir docling
+
+ENV HF_HOME=/tmp/
+ENV TORCH_HOME=/tmp/
+
+COPY docs/examples/minimal.py /root/minimal.py
+
+RUN docling-tools models download
+
+# On container environments, always set a thread budget to avoid undesired thread congestion.
+ENV OMP_NUM_THREADS=4
+
+# Set CUDA visible devices (optional - can be overridden at runtime)
+# ENV CUDA_VISIBLE_DEVICES=0
+
+# On container shell:
+# > cd /root/
+# > python minimal.py
+
+# Running as `docker run -e DOCLING_ARTIFACTS_PATH=/root/.cache/docling/models` will use the
+# model weights included in the container image.

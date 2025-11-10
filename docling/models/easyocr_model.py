@@ -80,7 +80,8 @@ class EasyOcrModel(BaseOcrModel):
 
             with warnings.catch_warnings():
                 if self.options.suppress_mps_warnings:
-                    warnings.filterwarnings("ignore", message=".*pin_memory.*MPS.*")
+                    # Suppress all pin_memory warnings (not just MPS-specific ones)
+                    warnings.filterwarnings("ignore", message=".*pin_memory.*")
                 self.reader = easyocr.Reader(
                     lang_list=self.options.lang,
                     gpu=use_gpu,
@@ -153,8 +154,9 @@ class EasyOcrModel(BaseOcrModel):
 
                         with warnings.catch_warnings():
                             if self.options.suppress_mps_warnings:
+                                # Suppress all pin_memory warnings (not just MPS-specific ones)
                                 warnings.filterwarnings(
-                                    "ignore", message=".*pin_memory.*MPS.*"
+                                    "ignore", message=".*pin_memory.*"
                                 )
 
                             result = self.reader.readtext(im)
